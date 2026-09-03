@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique @map("name")
+  description String?   @map("description")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String   @map("name")
+  description String   @map("description")
+  sku         String   @unique @map("sku")
+  categoryId  Int      @map("category_id")
+  price       Decimal  @map("price") @db.Decimal(10, 2)
+  stock       Int      @map("stock")
+  active      Boolean  @default(true) @map("active")
+  latitude    Decimal  @map("latitude") @db.Decimal(9, 6)
+  longitude   Decimal  @map("longitude") @db.Decimal(9, 6)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  @@index([price], map: "idx_products_price_btree")
+  @@index([categoryId, price], map: "idx_products_category_price")
+  @@map("products")
+}

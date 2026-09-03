@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: postgresql-index-lab-db
+    environment:
+      POSTGRES_DB: postgresql_index_lab
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/sql/indexes.sql:/docker-entrypoint-initdb.d/02-indexes.sql:ro
+      - ./backend/sql/seed.sql:/docker-entrypoint-initdb.d/03-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgresql_index_lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    container_name: postgresql-index-lab-api
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgresql_index_lab?schema=public
+      PORT: 3333
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "3333:3333"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: postgresql-index-lab-web
+    environment:
+      VITE_API_URL: http://localhost:3333/api
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
